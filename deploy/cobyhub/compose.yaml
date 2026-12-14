@@ -1,0 +1,34 @@
+# Deployed to coby@cobyserver:~/apps/open-webui/compose.yaml by .github/workflows/cobyhub-deploy.yml
+# Secrets (WEBUI_SECRET_KEY) live only in the server's ~/apps/open-webui/.env
+name: open-webui
+
+services:
+  open-webui:
+    image: ghcr.io/coby5502/open-webui:${IMAGE_TAG:-cobyhub}
+    container_name: open-webui
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Ollama runs on the host (systemd service), not in Docker
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      WEBUI_URL: https://ai.cobyhub.org
+      CORS_ALLOW_ORIGIN: https://ai.cobyhub.org
+      # The first account to sign up becomes admin; later sign-ups wait for approval
+      ENABLE_SIGNUP: "true"
+      DEFAULT_USER_ROLE: pending
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - open-webui-data:/app/backend/data
+    # No published ports: Nginx Proxy Manager reaches it as http://open-webui:8080
+    networks:
+      - npm
+    mem_limit: 3g
+
+networks:
+  npm:
+    external: true
+    name: nginx-proxy-manager_default
+
+volumes:
+  open-webui-data:
